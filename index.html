@@ -171,19 +171,21 @@ const load=u=>new Promise((r,j)=>{const s=document.createElement("script");s.src
 const zoomed=z=>{z=Math.round(z*2)/2;if(z===zoomR)return;zoomR=z;clearTimeout(zoomed.t);zoomed.t=setTimeout(pins,120)};
 const C0=[69.29,41.31],soon=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Error("timeout")),ms))]);
 /* окошко места у точки, как на Яндекс Картах. Рейтинг — значок Яндекса по номеру организации.
-   Адрес, часы и телефон появляются, если в config.js есть window.YMAPS_SEARCH_KEY (ключ «API Поиска по организациям») */
-let poiM=null,poiN=0;
+   Поиск организаций Яндекса платный (31.12.2026: 7 дней пробно, дальше от 195 000 ₽ в год), поэтому не подключён */
+let poiM=null,poiN=0;const osm={};
 function poi(p,c,xy){if(poiM){map.remove(poiM);poiM=null}const my=++poiN;if(!p?.name||!c)return;
  const oid=(String(p.uri||"").match(/oid=(\d+)/)||[])[1],el=document.createElement("div"),W=$("map").clientWidth,w=Math.min(310,innerWidth-24);
  el.className="poi"+(xy&&xy[1]<270?" dn":"");if(xy)el.style.setProperty("--x",Math.round(Math.max(12-xy[0],Math.min(W-12-w-xy[0],-w/2)))+"px");
  const all=oid?`https://yandex.uz/maps/org/${oid}`:`https://yandex.uz/maps/?ll=${c[0]},${c[1]}&z=17&text=${encodeURIComponent(p.name)}`;
  el.innerHTML=`<b>${esc(p.name)}</b><button class="x" aria-label="Закрыть">×</button>${oid?`<iframe src="https://yandex.ru/sprav/widget/rating-badge/${oid}?type=rating" title="Рейтинг на Яндекс Картах"></iframe>`:""}<div class="inf"></div><div class="bt"><a href="https://yandex.uz/maps/?rtext=~${c[1]},${c[0]}&rtt=auto" target="_blank" rel="noopener">Маршрут</a><a href="${all}" target="_blank" rel="noopener">${oid?"Фото и отзывы":"Подробнее"}</a></div>`;
  el.querySelector(".x").onclick=e=>{e.stopPropagation();poi()};poiM=map.marker(c,el,50);
- if(window.YMAPS_SEARCH_KEY&&Y?.search)Y.search({text:p.name,center:c,span:[.01,.01],limit:5}).then(L=>{if(my!==poiN)return;
-  const f=L.map(f=>[km({lon:c[0],lat:c[1]},{lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]}),f]).filter(x=>x[0]<.3).sort((a,b)=>a[0]-b[0])[0]?.[1];if(!f)return;
-  const q=f.properties,m=q.CompanyMetaData||q.companyMetaData||{},cat=(m.Categories||m.categories||[])[0],h=(m.Hours||m.hours)?.text,ph=(m.Phones||m.phones||[])[0],ad=m.address||q.description;
-  el.querySelector(".inf").innerHTML=[[h,cat?.name].filter(Boolean).join(" · "),ad,ph?.formatted||ph].filter(Boolean).map(t=>`<div class="m">${esc(t)}</div>`).join("")}).catch(()=>{})}
-async function v3(key){await soon(load(`https://api-maps.yandex.ru/v3/?apikey=${encodeURIComponent(key)}&lang=ru_RU`),8000);await ymaps3.ready;Y=ymaps3;if(window.YMAPS_SEARCH_KEY)Y.getDefaultConfig().setApikeys({search:window.YMAPS_SEARCH_KEY});
+ /* адрес — из OpenStreetMap по точке; часы, телефон и сайт — только если там то же место по названию */
+ const W2=t=>String(t||"").toLowerCase().replace(/ё/g,"е").match(/[a-zа-я']{4,}/g)||[],skip=/^(ташкент\w*|ташкентск.*|toshkent|tashkent|узбекистан.*)$/;
+ (osm[p.uri||c]??=fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&extratags=1&accept-language=ru&lat=${c[1]}&lon=${c[0]}`).then(r=>r.ok?r.json():null).catch(()=>null)).then(r=>{if(my!==poiN||!r?.address)return;
+  const a=r.address,t=r.extratags||{},w=W2(p.name),same=W2(r.name).some(x=>w.includes(x)&&(!skip.test(x)||w.length===1)),url=t.website||t["contact:website"],ph=(t.phone||t["contact:phone"]||"").split(";")[0].trim();
+  const ad=[a.city||a.town||a.village||a.county,a.district||a.suburb,[a.road,a.house_number].filter(Boolean).join(", ")].filter(Boolean).join(", ");
+  el.querySelector(".inf").innerHTML=(ad?`<div class="m">${esc(ad)}</div>`:"")+(same?[t.opening_hours&&`Часы: ${esc(t.opening_hours.replace("24/7","круглосуточно"))}`,ph&&esc(ph),safe(url)&&`<a href="${safe(url)}" target="_blank" rel="noopener">Сайт</a>`].filter(Boolean).map(x=>`<div class="m">${x}</div>`).join(""):"")+(ad?'<div class="m" style="font-size:11px">Адрес: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>':"")})}
+async function v3(key){await soon(load(`https://api-maps.yandex.ru/v3/?apikey=${encodeURIComponent(key)}&lang=ru_RU`),8000);await ymaps3.ready;Y=ymaps3;
  const m=new Y.YMap($("map"),{location:{center:C0,zoom:11}});m.addChild(new Y.YMapDefaultSchemeLayer());m.addChild(new Y.YMapDefaultFeaturesLayer());m.addChild(new Y.YMapListener({layer:"any",onUpdate:()=>zoomed(m.zoom),onClick:(x,e)=>{if(x?.type==="hotspot")poi(x.entity.properties,x.entity.geometry?.coordinates||e.coordinates,e.screenCoordinates&&[e.screenCoordinates[0]-$("map").getBoundingClientRect().left,e.screenCoordinates[1]-$("map").getBoundingClientRect().top]);else if(x?.type!=="marker")poi()}}));
  const put=x=>(m.addChild(x),x);return{get zoom(){return m.zoom},get center(){return m.center},setLocation:l=>m.setLocation(l),remove:x=>m.removeChild(x),
   marker:(c,el,z)=>put(new Y.YMapMarker({coordinates:c,zIndex:z},el)),line:(p,d)=>put(new Y.YMapFeature({geometry:{type:"LineString",coordinates:p},style:{stroke:[{color:"#66700a",width:4,...(d?{dash:[4,8]}:{})}]}}))}}
