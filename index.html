@@ -38,7 +38,7 @@ main{position:relative;min-width:0;background:var(--soft)}#map{position:absolute
 .pin.apx{border-style:dashed}.pin.cl{color:#fff;font-weight:700;font-size:13px;width:var(--w);height:var(--w)}.pin.on{outline:3px solid var(--ink);outline-offset:1px;z-index:3}
 .pin.ft{border-radius:5px;width:24px;height:24px;background:var(--fut);color:#fff;font-size:13px;font-weight:700;line-height:20px}.pin i{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:5px;font:600 12px system-ui;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .zoom{position:absolute;right:12px;top:12px;z-index:4;display:grid;gap:6px}.zoom button{width:42px;height:42px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:20px}
-.futb{position:absolute;left:12px;top:12px;z-index:4;background:#fff}
+.futb{position:absolute;left:12px;top:12px;right:66px;z-index:4;display:flex;flex-wrap:wrap;gap:6px}.futb .chip:not([aria-pressed=true]){background:#fff}.futb .m{flex-basis:100%;font-size:11px;text-shadow:0 0 3px #fff,0 0 3px #fff}.futb[hidden]{display:none}.dn2{transform:translate(-50%,-50%);font:600 12px system-ui;color:#4a2f7a;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.dn2.k{color:#a3124e;font-size:14px}
 dialog{border:1px solid var(--line);border-radius:12px;max-width:min(980px,94vw);padding:16px;color:var(--ink)}dialog .wrap{overflow-x:auto}dialog td{min-width:150px}
 footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
 #ftog{display:none}
@@ -68,7 +68,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
  <div id="list"></div><div id="card" hidden></div>
  <footer>Цены из открытых источников, ссылка есть в карточке. Проверяйте условия у застройщика.</footer>
 </aside>
-<main><div id="map"></div><div class="zoom" id="zoom" hidden><button aria-label="Приблизить" data-z="1">+</button><button aria-label="Отдалить" data-z="-1">−</button></div><button class="chip futb" id="fut" aria-pressed="false" hidden>Стройки и новые места</button>
+<main><div id="map"></div><div class="zoom" id="zoom" hidden><button aria-label="Приблизить" data-z="1">+</button><button aria-label="Отдалить" data-z="-1">−</button></div><div class="futb" id="tools" hidden><button class="chip" id="fut" aria-pressed="false">Стройки и новые места</button><button class="chip" id="dst" aria-pressed="false">Границы районов</button><span class="m" id="dsrc" hidden>Границы: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, приблизительно</span></div>
  <div class="msg" id="msg"><div><h2>Показать Яндекс карту?</h2><p>Карту загружает Яндекс. Он получит ваш IP-адрес, данные об устройстве и, если вы разрешите, местоположение. <a href="https://yandex.ru/legal/maps_termsofuse" target="_blank" rel="noopener">Условия Яндекс Карт</a>, <a href="https://yandex.ru/legal/confidential" target="_blank" rel="noopener">политика конфиденциальности</a>. Список и фильтры работают и без карты.</p><button class="go" id="ok">Согласен, показать карту</button></div></div>
 </main>
 <dialog id="big" aria-label="Фото"></dialog>
@@ -151,9 +151,9 @@ function events(o){const el=$("ev");if(!el)return;
 /* отзывы и жалобы: reviews.json (d застройщик, n дом, k вид, s оценка, c сколько, t что пишут, a ответ) */
 let RV=[];const RP=fetch("reviews.json").then(r=>r.json()).then(x=>{RV=x}).catch(()=>{});
 const rv=e=>`<li><span class="m">${dd(e.date)}${e.n?" · "+esc(e.n):""}</span><br><b>${e.k==="Оценка"?`Оценка ${e.s.toLocaleString("ru-RU")} из 5`:esc(e.k)}.</b> ${e.k==="Оценка"&&e.c?`Оценок: ${N(e.c)}. `:""}${e.t?esc(e.t)+". ":""}${e.a?`Ответ застройщика: ${esc(e.a)}. `:""}<span class="m">${lnk(/yango|yandex/.test(host(e.u))?"Яндекс Карты":host(e.u),e.u)}</span></li>`;
-/* юрлица: entities.json (d застройщик, n юрлицо, i ИНН, r роль, h дома, w чем подтверждено, s статус, y год, u реестр, v источник) */
+/* юрлица: entities.json (d застройщик, n юрлицо, i ИНН, r роль, h дома, g стройки в реестре, w чем подтверждено, s статус, y год, u реестр, v источник) */
 let EN=[];const NP=fetch("entities.json").then(r=>r.json()).then(x=>{EN=x}).catch(()=>{});
-const en=e=>`<li>${lnk(e.n,e.u)}${e.i?` <span class="m">ИНН ${esc(e.i)}</span>`:""}<br><span class="m">${esc([e.r+(e.h?" "+e.h:""),e.y&&"с "+e.y+" года",e.s].filter(Boolean).join(", "))}. ${esc(e.w)}${e.v?", "+lnk(host(e.v),e.v):""}</span></li>`;
+const en=e=>`<li>${lnk(e.n,e.u)}${e.i?` <span class="m">ИНН ${esc(e.i)}</span>`:""}<br><span class="m">${esc([e.r+(e.h?" "+e.h:""),e.y&&"с "+e.y+" года",e.s].filter(Boolean).join(", "))}. ${esc(e.w)}${e.v?", "+lnk(host(e.v),e.v):""}${e.g?`<br>По реестру Shaffof qurilish: ${esc(e.g)}`:""}</span></li>`;
 let DV={};const DP=fetch("devs.json").then(r=>r.json()).then(x=>{DV=x}).catch(()=>{});
 const pl=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c),ns=x=>(x||"").toLowerCase().replace(/[^a-zа-яё0-9]/g,"");
 function maker(o){const el=$("dv");if(!el||!o.d||/не указан/i.test(o.d)){if(el)el.innerHTML="";return}
@@ -232,19 +232,23 @@ function poi(p,c,xy){if(poiM){map.remove(poiM);poiM=null}const my=++poiN;if(!p?.
 async function v3(key){await soon(load(`https://api-maps.yandex.ru/v3/?apikey=${encodeURIComponent(key)}&lang=ru_RU`),8000);await ymaps3.ready;Y=ymaps3;
  const m=new Y.YMap($("map"),{location:{center:C0,zoom:11}});m.addChild(new Y.YMapDefaultSchemeLayer());m.addChild(new Y.YMapDefaultFeaturesLayer());m.addChild(new Y.YMapListener({layer:"any",onUpdate:()=>zoomed(m.zoom),onClick:(x,e)=>{if(x?.type==="hotspot")poi(x.entity.properties,x.entity.geometry?.coordinates||e.coordinates,e.screenCoordinates&&[e.screenCoordinates[0]-$("map").getBoundingClientRect().left,e.screenCoordinates[1]-$("map").getBoundingClientRect().top]);else if(x?.type!=="marker")poi()}}));
  const put=x=>(m.addChild(x),x);return{get zoom(){return m.zoom},get center(){return m.center},setLocation:l=>m.setLocation(l),remove:x=>m.removeChild(x),
-  marker:(c,el,z)=>put(new Y.YMapMarker({coordinates:c,zIndex:z},el)),line:(p,d)=>put(new Y.YMapFeature({geometry:{type:"LineString",coordinates:p},style:{stroke:[{color:"#66700a",width:4,...(d?{dash:[4,8]}:{})}]}}))}}
+  marker:(c,el,z)=>put(new Y.YMapMarker({coordinates:c,zIndex:z},el)),line:(p,d,c,w)=>put(new Y.YMapFeature({geometry:{type:"LineString",coordinates:p},style:{stroke:[{color:c||"#66700a",width:w||4,...(d?{dash:[4,8]}:{})}]}}))}}
 async function v2(key){await soon(load(`https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU&coordorder=longlat`),15000);await new Promise((r,j)=>ymaps.ready(r,j));
  const m=new ymaps.Map($("map"),{center:C0,zoom:11,controls:[]},{yandexMapDisablePoiInteractivity:false});m.events.add("boundschange",e=>zoomed(e.get("newZoom")));
  const put=x=>(m.geoObjects.add(x),x);return{get zoom(){return m.getZoom()},get center(){return m.getCenter()},setLocation:l=>m.setCenter(l.center,Math.round(l.zoom),{duration:l.duration||0}),remove:x=>m.geoObjects.remove(x),
   marker(c,el,z){const L=ymaps.templateLayoutFactory.createClass("<div></div>",{build(){L.superclass.build.call(this);this.getParentElement().append(el)}});return put(new ymaps.Placemark(c,{},{iconLayout:L,zIndex:z*100,zIndexHover:z*100+50,hasBalloon:false,hasHint:false}))},
-  line:(p,d)=>put(new ymaps.Polyline(p,{},{strokeColor:"#66700a",strokeWidth:4,strokeStyle:d?"shortdash":"solid",interactivityModel:"default#transparent"}))}}
+  line:(p,d,c,w)=>put(new ymaps.Polyline(p,{},{strokeColor:c||"#66700a",strokeWidth:w||4,strokeStyle:d?"shortdash":"solid",interactivityModel:"default#transparent"}))}}
 async function start(){const key=window.YMAPS_KEY;if(!key)return say("Карта ещё не подключена","Владельцу сайта нужно вписать ключ Яндекса в файл config.js. Список и фильтры уже работают.");
  $("msg").firstElementChild.innerHTML="<p>Загружаю карту…</p>";
  try{try{map=await v3(key)}catch(e){console.warn("Версия 3.0 недоступна, включаю 2.1");map=await v2(key)}
-  $("msg").hidden=true;$("zoom").hidden=$("fut").hidden=false;pins()}
+  $("msg").hidden=true;$("zoom").hidden=$("tools").hidden=false;pins()}
  catch(e){console.error(e);map=null;say("Карта не загрузилась","Яндекс не принял ключ или нет связи. Новый ключ начинает работать через 15 минут. Список и фильтры работают.")}}
 $("zoom").onclick=e=>{const z=e.target.dataset.z;if(z)map.setLocation({center:map.center,zoom:Math.max(8,Math.min(19,map.zoom+ +z)),duration:200})};
 $("fut").onclick=()=>{futOn=!futOn;$("fut").setAttribute("aria-pressed",futOn);pins()};
+/* границы районов и Нового Ташкента: borders.json, контуры из OpenStreetMap */
+let bOn=false,bM=[],BP=null;async function borders(){for(const m of bM)map.remove(m);bM=[];if(!bOn||!map)return;const B=await(BP??=fetch("borders.json").then(r=>r.json()).catch(()=>(BP=null,{items:[]})));if(!bOn||bM.length)return;
+ for(const b of [...B.items].sort((x,y)=>(x.k||0)-(y.k||0))){for(const p of b.p)bM.push(map.line(p,!b.k,b.k?"#c2185b":"#6a3fb0",b.k?4:2));const e=document.createElement("div");e.className="dn2"+(b.k?" k":"");e.textContent=b.n;bM.push(map.marker(b.c,e,0))}}
+$("dst").onclick=()=>{bOn=!bOn;$("dst").setAttribute("aria-pressed",bOn);$("dsrc").hidden=!bOn;borders()};
 $("ok").onclick=()=>{mem.set("ymaps-ok",1);start()};
 draw();go();{let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const o=h&&A.find(o=>id(o)===h);if(o)pick(o)}if(mem.get("ymaps-ok",0))start();
 </script></body></html>
