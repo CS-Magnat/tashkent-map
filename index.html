@@ -141,7 +141,7 @@ const C0=[69.29,41.31],soon=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeou
 async function v3(key){await soon(load(`https://api-maps.yandex.ru/v3/?apikey=${encodeURIComponent(key)}&lang=ru_RU`),8000);await ymaps3.ready;Y=ymaps3;
  const m=new Y.YMap($("map"),{location:{center:C0,zoom:11}});m.addChild(new Y.YMapDefaultSchemeLayer());m.addChild(new Y.YMapDefaultFeaturesLayer());m.addChild(new Y.YMapListener({layer:"any",onUpdate:()=>zoomed(m.zoom)}));
  const put=x=>(m.addChild(x),x);return{get zoom(){return m.zoom},get center(){return m.center},setLocation:l=>m.setLocation(l),remove:x=>m.removeChild(x),
-  marker:(c,el,z)=>put(new Y.YMapMarker({coordinates:c,zIndex:z},el)),line:(p,d)=>put(new Y.YMapFeature({geometry:{type:"LineString",coordinates:p},style:{stroke:[{color:"#66700a",width:4,dash:d?[4,8]:undefined}]}}))}}
+  marker:(c,el,z)=>put(new Y.YMapMarker({coordinates:c,zIndex:z},el)),line:(p,d)=>put(new Y.YMapFeature({geometry:{type:"LineString",coordinates:p},style:{stroke:[{color:"#66700a",width:4,...(d?{dash:[4,8]}:{})}]}}))}}
 async function v2(key){await soon(load(`https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU&coordorder=longlat`),15000);await new Promise((r,j)=>ymaps.ready(r,j));
  const m=new ymaps.Map($("map"),{center:C0,zoom:11,controls:[]},{yandexMapDisablePoiInteractivity:true});m.events.add("boundschange",e=>zoomed(e.get("newZoom")));
  const put=x=>(m.geoObjects.add(x),x);return{get zoom(){return m.getZoom()},get center(){return m.getCenter()},setLocation:l=>m.setCenter(l.center,Math.round(l.zoom),{duration:l.duration||0}),remove:x=>m.geoObjects.remove(x),
