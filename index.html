@@ -47,7 +47,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
 .ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ph button{border:0;padding:0;background:var(--soft);border-radius:7px;overflow:hidden;position:relative}.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.ph i{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;font:12px system-ui;border-radius:4px;padding:1px 5px}
 .vid{margin:0 0 12px}.vid button{width:100%;border:0;padding:0;background:#17202a;border-radius:8px;overflow:hidden;position:relative;display:block}.vid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.vid button::after{content:"▶";position:absolute;inset:0;margin:auto;width:54px;height:54px;border-radius:50%;background:#000a;color:#fff;font-size:22px;line-height:54px;text-align:center}.vid iframe,.vid video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
 #big{padding:0;border:0;background:#0d1117;color:#fff;width:min(1200px,96vw);max-width:none;border-radius:12px;overflow:hidden}#big img{display:block;width:100%;height:min(78vh,800px);object-fit:contain}#big p{display:flex;align-items:center;gap:12px;margin:0;padding:8px 12px;font-size:14px}#big p span{margin-right:auto}#big a{color:#9fd0ee}#big button{min-width:44px;height:44px;border:1px solid #fff5;border-radius:8px;background:none;color:#fff}#big::backdrop{background:#000b}
-.poi{position:absolute;left:12px;bottom:28px;z-index:6;max-width:min(320px,calc(100% - 24px));background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 44px 10px 12px;box-shadow:0 2px 10px #0003}.poi button{position:absolute;right:2px;top:2px;width:40px;height:40px;border:0;background:none;font-size:20px}
+.poi{position:absolute;left:12px;bottom:46px;z-index:6;max-width:min(320px,calc(100% - 24px));background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 44px 10px 12px;box-shadow:0 2px 10px #0003}.poi button{position:absolute;right:2px;top:2px;width:40px;height:40px;border:0;background:none;font-size:20px}
 </style></head><body>
 <aside>
  <header><h1>Новостройки Ташкента и области</h1><div class="sub" id="upd"></div></header>
@@ -140,7 +140,7 @@ function card(o){const d=diff(o),near=o.lat?DB.places.map(p=>[km(o,p),p]).filter
  <div class="links">${safe(o.news)?`<a href="${safe(o.news)}" target="_blank" rel="noopener">Источник (${esc(o.nd||"")})</a>`:""}${safe(o.flats)&&o.flats!==o.news?`<a href="${safe(o.flats)}" target="_blank" rel="noopener">Квартиры и цены</a>`:""}${o.lat?`<a href="https://yandex.uz/maps/?pt=${o.lon},${o.lat}&z=${o.acc?16:13}&l=map" target="_blank" rel="noopener">Открыть в Яндекс Картах</a>`:""}</div>`;
  $("back").onclick=()=>{sel=null;view();pins()};$("fv").onclick=()=>{star(o);$("fv").setAttribute("aria-pressed",fav.has(id(o)));$("fv").textContent=fav.has(id(o))?"★ В избранном":"☆ В избранное"};MP.then(()=>{if(sel===o)media(o)})}
 let top=0;function view(){const as=document.querySelector("aside");if(sel&&!as.classList.contains("one"))top=as.scrollTop;as.classList.toggle("one",!!sel);as.scrollTop=sel?0:top;$("list").hidden=!!sel;$("card").hidden=!sel}
-function pick(o,c){sel=o;card(o);view();if(c&&map&&o.lat)map.setLocation({center:[o.lon,o.lat],zoom:Math.max(map.zoom,14),duration:300});pins();if(!c&&innerWidth<821)$("card").scrollIntoView({behavior:"smooth"})}
+function pick(o,c){sel=o;$("poi").hidden=true;card(o);view();if(c&&map&&o.lat)map.setLocation({center:[o.lon,o.lat],zoom:Math.max(map.zoom,14),duration:300});pins();if(!c&&innerWidth<821)$("card").scrollIntoView({behavior:"smooth"})}
 function star(o){const i=id(o);fav.has(i)?fav.delete(i):fav.add(i);mem.set("fav",[...fav]);go()}
 $("list").onclick=e=>{const f=e.target.closest("[data-f]"),b=e.target.closest("[data-i]");if(f)star(shown[+f.dataset.f]);else if(b)pick(shown[+b.dataset.i],true)};
 $("cmp").onclick=()=>{const L=A.filter(o=>fav.has(id(o))).slice(0,4);const row=(t,f)=>`<tr><th>${t}</th>${L.map(o=>`<td>${f(o)||"—"}</td>`).join("")}</tr>`;
@@ -188,5 +188,5 @@ async function start(){const key=window.YMAPS_KEY;if(!key)return say("Карта
 $("zoom").onclick=e=>{const z=e.target.dataset.z;if(z)map.setLocation({center:map.center,zoom:Math.max(8,Math.min(19,map.zoom+ +z)),duration:200})};
 $("fut").onclick=()=>{futOn=!futOn;$("fut").setAttribute("aria-pressed",futOn);pins()};
 $("ok").onclick=()=>{mem.set("ymaps-ok",1);start()};
-draw();go();if(mem.get("ymaps-ok",0))start();
+draw();go();{let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const o=h&&A.find(o=>id(o)===h);if(o)pick(o)}if(mem.get("ymaps-ok",0))start();
 </script></body></html>
