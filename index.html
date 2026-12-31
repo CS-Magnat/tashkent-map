@@ -25,7 +25,7 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
 .row>button:first-child:hover{background:var(--soft)}.row .dot{margin-top:6px}
 .nm{font-weight:600}.m{font-size:13px;color:var(--mute)}.pr{font-size:14px}
 .star{border:0;background:none;font-size:20px;color:#8b96a0}.star[aria-pressed=true]{color:#c98a00}
-.tag{display:inline-block;font-size:12px;border-radius:5px;padding:1px 6px;margin:3px 4px 0 0}.lo{background:#e2f3e6;color:#175c2a}.hi{background:#fdebdc;color:#83400a}.bad{background:#fbe3e2;color:#8c1c19}
+.tag{display:inline-block;font-size:12px;border-radius:5px;padding:1px 6px;margin:3px 4px 0 0}.lo{background:#e2f3e6;color:#175c2a}.hi{background:#fdebdc;color:#83400a}.new{background:#dfeaff;color:#12408f}.bad{background:#fbe3e2;color:#8c1c19}
 #card{padding:12px 16px 24px}#card h2{margin:6px 0 2px;font-size:21px;line-height:1.2}#card h3{font-size:15px;margin:18px 0 6px}
 .price{font-size:17px;margin:10px 0 2px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;vertical-align:top;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--mute)}
 .risk{border:1px solid #efc4c2;background:#fdf5f5;border-radius:10px;padding:10px 12px;margin-top:14px}.risk h3{margin:0 0 4px!important}.risk p{margin:4px 0}
@@ -88,8 +88,14 @@ const MED={};{const g={};for(const o of A)if(o.m2&&o.r)(g[o.r]??=[]).push(usd(o.
 const diff=o=>o.m2&&MED[o.r]?Math.round((usd(o.m2)/MED[o.r][0]-1)*100):null;
 const F={rooms:new Set,st:new Set,ex:new Set};let sel=null,shown=[],map=null,Y=null,futOn=false,fav=new Set(mem.get("fav",[]));
 const chips=(el,set,L)=>{$(el).innerHTML=L.map(([v,t,c])=>`<button class="chip" data-v="${v}" aria-pressed="${set.has(v)}">${c?`<span class="dot" style="--c:var(--${c})"></span>`:""}${t}</button>`).join("");$(el).onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const v=b.dataset.v;set.has(v)?set.delete(v):set.add(v);b.setAttribute("aria-pressed",set.has(v));go()}};
-const draw=()=>{chips("rooms",F.rooms,[["студия","Студия"],["1","1 комн."],["2","2"],["3","3"],["4+","4+"]]);chips("st",F.st,[["build","Строится","build"],["plan","В проекте","plan"],["done","Сдан","done"],["stop","Стоит","stop"]]);chips("ex",F.ex,[["ins","Рассрочка"],["ipo","Ипотека"],["price","Есть цена"],["safe","Без рисков"],["fav","★ Избранное"],["old","Распроданные и старые"]])};
+const draw=()=>{chips("rooms",F.rooms,[["студия","Студия"],["1","1 комн."],["2","2"],["3","3"],["4+","4+"]]);chips("st",F.st,[["build","Строится","build"],["plan","В проекте","plan"],["done","Сдан","done"],["stop","Стоит","stop"]]);chips("ex",F.ex,[["ins","Рассрочка"],["ipo","Ипотека"],["price","Есть цена"],["safe","Без рисков"],["fav","★ Избранное"],["new","Предпродажа и старт"],["old","Распроданные и старые"]])};
 const dev=o=>!o.d||/не указан/i.test(o.d)?"Застройщик не указан":"Застройщик: "+o.d;
+/* предпродажа и старт продаж: o.sale = [этап, с, до, ссылка]. Метка гаснет сама: после «до» или через 60 дней */
+const NOW=new Date(Date.now()+5*36e5).toISOString().slice(0,10),day=(x,n)=>new Date(Date.parse(x)+n*864e5).toISOString().slice(0,10),rd=x=>x.split("-").reverse().join(".");
+function sale(o){if(!o.sale)return null;const[st,a,b,u]=o.sale,m=a.length===7,s=m?a+"-01":a,e=m?a+"-28":a;
+ if(st==="Скоро"||a&&s>NOW){if(a&&day(e,m?3:0)<NOW)return day(e,60)>=NOW?{t:"старт продаж ждали "+rd(a),u}:null;return{t:"скоро старт продаж"+(a?": "+rd(a):""),u}}
+ if(st==="Предпродажа")return(b||day(e,60))>=NOW?{t:"предпродажа "+(b?"до "+rd(b):"с "+rd(a)),u}:null;
+ return day(e,60)>=NOW?{t:"старт продаж "+rd(a),u}:null}
 const risky=o=>k(o)==="stop"||o.late||o.cr;
 /* источник пишет «от 34 000 $» за квартиру, которой нет в планировках: считаем от самой маленькой квартиры из списка */
 const areas=o=>(o.rooms||[]).map(r=>[r[0],parseFloat(String(r[1]).replace(",",".")),r[2]]).filter(r=>r[1]>0);
@@ -100,8 +106,8 @@ function ok(o){if(!F.ex.has("fav")&&!!o.old!==F.ex.has("old"))return false;const
  const a=+$("fr").value,b=+$("m2").value;if(a&&!(minFr(o)&&usd(minFr(o))<=a))return false;if(b&&!(o.m2&&usd(o.m2)<=b))return false;
  if($("y").value&&!(k(o)==="done"||o.y&&o.y<=+$("y").value))return false;if($("mk").value&&!(o.mk!=null&&o.mk<=+$("mk").value))return false;
  if(F.rooms.size&&!(o.rooms||[]).some(r=>F.rooms.has(r[0])))return false;if(F.st.size&&!F.st.has(k(o)))return false;
- for(const x of F.ex){if(x==="ins"&&!o.ins||x==="ipo"&&!o.ipo||x==="price"&&!o.m2&&!o.fr||x==="safe"&&risky(o)||x==="fav"&&!fav.has(id(o))||x==="old"&&!o.old)return false}return true}
-const tag=o=>{const d=diff(o);let h="";if(d!=null&&Math.abs(d)>=5)h+=`<span class="tag ${d<0?"lo":"hi"}">${d<0?"дешевле":"дороже"} района на ${Math.abs(d)}%</span>`;if(k(o)==="stop")h+='<span class="tag bad">стройка стоит</span>';if(o.late)h+='<span class="tag bad">срок сдачи прошёл</span>';if(o.cr)h+='<span class="tag bad">есть статья об уголовном деле</span>';if(o.sold)h+='<span class="tag hi">помечен как проданный</span>';return h};
+ for(const x of F.ex){if(x==="ins"&&!o.ins||x==="ipo"&&!o.ipo||x==="price"&&!o.m2&&!o.fr||x==="safe"&&risky(o)||x==="fav"&&!fav.has(id(o))||x==="old"&&!o.old||x==="new"&&!sale(o))return false}return true}
+const tag=o=>{const d=diff(o),z=sale(o);let h=z?`<span class="tag new">${esc(z.t)}</span>`:"";if(d!=null&&Math.abs(d)>=5)h+=`<span class="tag ${d<0?"lo":"hi"}">${d<0?"дешевле":"дороже"} района на ${Math.abs(d)}%</span>`;if(k(o)==="stop")h+='<span class="tag bad">стройка стоит</span>';if(o.late)h+='<span class="tag bad">срок сдачи прошёл</span>';if(o.cr)h+='<span class="tag bad">есть статья об уголовном деле</span>';if(o.sold)h+='<span class="tag hi">помечен как проданный</span>';return h};
 const price=o=>[o.m2&&`от ${N(usd(o.m2))} $/м²`,flat(o)&&`${REAL.has(o)&&!REAL.get(o).ok?"≈ ":""}от ${N(usd(flat(o)))} $`].filter(Boolean).join(" · ")||"Цена не указана";
 function go(){shown=A.filter(ok);const s=$("sort").value;if(s){const v=o=>s==="fr"?minFr(o):s==="y"&&k(o)==="done"?0:o[s];shown.sort((a,b)=>(v(a)??1e18)-(v(b)??1e18))}
  $("cnt").textContent=`${shown.length} из ${A.filter(o=>!!o.old===F.ex.has("old")).length}`;
@@ -142,6 +148,9 @@ function events(o){const el=$("ev");if(!el)return;
  if(!L.length){el.innerHTML="";return}
  el.innerHTML="<h3>Новости и события про дом</h3>"+feed(L)}
 /* застройщик: дома из нашей карты + devs.json (h: дом, статус, год, ссылка, источник, 1 — совпало только название; y — год основания; al — другие имена) */
+/* отзывы и жалобы: reviews.json (d застройщик, n дом, k вид, s оценка, c сколько, t что пишут, a ответ) */
+let RV=[];const RP=fetch("reviews.json").then(r=>r.json()).then(x=>{RV=x}).catch(()=>{});
+const rv=e=>`<li><span class="m">${dd(e.date)}${e.n?" · "+esc(e.n):""}</span><br><b>${e.k==="Оценка"?`Оценка ${e.s.toLocaleString("ru-RU")} из 5`:esc(e.k)}.</b> ${e.k==="Оценка"&&e.c?`Оценок: ${N(e.c)}. `:""}${e.t?esc(e.t)+". ":""}${e.a?`Ответ застройщика: ${esc(e.a)}. `:""}<span class="m">${lnk(/yango|yandex/.test(host(e.u))?"Яндекс Карты":host(e.u),e.u)}</span></li>`;
 let DV={};const DP=fetch("devs.json").then(r=>r.json()).then(x=>{DV=x}).catch(()=>{});
 const pl=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c),ns=x=>(x||"").toLowerCase().replace(/[^a-zа-яё0-9]/g,"");
 function maker(o){const el=$("dv");if(!el||!o.d||/не указан/i.test(o.d)){if(el)el.innerHTML="";return}
@@ -154,14 +163,16 @@ function maker(o){const el=$("dv");if(!el||!o.d||/не указан/i.test(o.d))
  const warn=[stop&&`${pl(stop,"другая стройка стоит","другие стройки стоят","других строек стоят")}`,late&&`срок сдачи прошёл ещё у ${pl(late,"дома","домов","домов")}`].filter(Boolean);
  const ord={done:0,build:1,plan:2,stop:3},ext=h=>`<li><span class="dot" style="--c:var(--${h[1]==="строится"?"build":"done"})"></span>${lnk(h[0],h[3])} <span class="m">${esc(h[1])}${h[2]?" "+esc(h[2]):""} · ${esc(h[4])}</span></li>`;
  const list=[...oth.map((x,i)=>[ord[k(x)],`<li><span class="dot" style="--c:var(--${k(x)})"></span><button class="lnk" data-o="${i}">${esc(x.n)}</button> <span class="m">${esc([x.s.toLowerCase(),x.g].filter(Boolean).join(", "))}${x.late?", срок прошёл":""}</span></li>`]),...sure.map(h=>[h[1]==="строится"?1:0,ext(h)])].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const rs=RV.filter(x=>me.includes(x.d));
  const ev=[...me.flatMap(d=>EV.get("|"+d)||[]),...oth.flatMap(x=>(EV.get(id(x))||[]).map(e=>({...e,of:x.n})))].sort((a,b)=>a.date<b.date?1:-1);
  el.innerHTML=`<h3>Застройщик ${esc(o.d)}</h3><p style="margin:4px 0"><b>${head}</b></p>${cnt?`<div>Другие дома: ${cnt}</div>`:""}${V.y?`<div>Компания основана в ${V.y} году <span class="m">${lnk("Yangi Uylar",V.yu)}</span></div>`:""}${warn.length||cr.length?`<div class="risk">${warn.length?`<p>У застройщика ${warn.join("; ")}.</p>`:""}${cr.map(([x,c])=>`<p>${lnk("Статья об уголовном деле",c[1])}, ${esc(host(c[1]))}, ${dd(c[0])}. Дом ${esc(x.n)}: ${esc(c[2].replace(/^про этот ЖК[:.] /,""))}.</p>`).join("")}${cr.length?'<p class="m">Возбуждённое дело — это не приговор. Подробности в статье.</p>':""}</div>`:""}
  ${list.length?`<details class="evs"${list.length<6?" open":""}><summary>Его дома (${list.length})</summary><ul class="dvs">${list.join("")}</ul></details>`:""}${may.length?`<details class="evs"><summary>Возможно, тоже его (${may.length})</summary><p class="m">Совпало только название компании, связь не подтверждена.</p><ul class="dvs">${may.map(ext).join("")}</ul></details>`:""}
+ <h3>Отзывы и жалобы</h3>${rs.length?`<ul class="ev">${rs.slice(0,3).map(rv).join("")}</ul>${rs.length>3?`<details class="evs"><summary>Ещё ${rs.length-3}</summary><ul class="ev">${rs.slice(3).map(rv).join("")}</ul></details>`:""}<p class="m">Это слова покупателей и ведомств, сами мы их не проверяли. Хорошие оценки бывают заказными.</p>`:'<p class="m">Пока не собрали. Это не значит, что жалоб нет.</p>'}
  ${ev.length?`<h3>Новости застройщика</h3>${feed(ev)}`:""}<p class="m">По нашей карте и каталогам Domtut и SalomUy. Каталоги неполные: старых домов в них может не быть.</p>`;
  el.onclick=e=>{const b=e.target.closest("[data-o]");if(b)pick(oth[+b.dataset.o],true)}}
 const km=(a,b)=>{const r=Math.PI/180,h=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 function card(o){const d=diff(o),near=o.lat?DB.places.map(p=>[km(o,p),p]).filter(x=>x[0]<5).sort((a,b)=>a[0]-b[0]).slice(0,4):[];
- $("card").innerHTML=`<button class="lnk" id="back">← К списку</button><div id="media"></div><h2>${esc(o.n)}</h2><div>${esc(dev(o))}</div><div class="m">${esc([o.addr,...[o.t,o.r].filter(x=>x&&!String(o.addr||"").includes(x))].filter(Boolean).join(", "))}</div><div class="m">${esc([o.s,o.g].filter(Boolean).join(" · "))}</div>
+ $("card").innerHTML=`<button class="lnk" id="back">← К списку</button><div id="media"></div><h2>${esc(o.n)}</h2><div>${esc(dev(o))}</div><div class="m">${esc([o.addr,...[o.t,o.r].filter(x=>x&&!String(o.addr||"").includes(x))].filter(Boolean).join(", "))}</div><div class="m">${esc([o.s,o.g].filter(Boolean).join(" · "))}</div>${sale(o)?`<div><span class="tag new">${esc(sale(o).t)}</span> <span class="m">${lnk("источник",sale(o).u)}</span></div>`:""}
  <div class="price">${o.m2?`<b>от ${N(usd(o.m2))} $/м²</b> <span class="m">${sum(o.m2)} сум</span><br>`:""}${flat(o)?`<b>${REAL.has(o)&&!REAL.get(o).ok?"≈ ":""}от ${N(usd(flat(o)))} $</b> <span class="m">${sum(flat(o))} сум</span>`:""}${REAL.has(o)?`<p class="m">В источнике «от ${N(usd(o.fr))} $», но это ${D1(REAL.get(o).fake)} м², а самая маленькая квартира в планировках — ${D1(REAL.get(o).s)} м². Здесь и в фильтре — цена по планировкам.</p>`:""}${!o.m2&&!o.fr?"Цена не указана":""}</div>
  ${d!=null?`<div class="m">${d===0?"Как в среднем по району":`На ${Math.abs(d)}% ${d<0?"дешевле":"дороже"} обычной цены района`}: ${esc(o.r)}, медиана ${N(MED[o.r][0])} $/м² по ${MED[o.r][1]} домам</div>`:""}
  <p><button class="chip" id="fv" aria-pressed="${fav.has(id(o))}">${fav.has(id(o))?"★ В избранном":"☆ В избранное"}</button></p>${risks(o)}<div id="dv"></div><div id="ev"></div>
@@ -169,7 +180,7 @@ function card(o){const d=diff(o),near=o.lat?DB.places.map(p=>[km(o,p),p]).filter
  ${pay(o)}${o.c?`<h3>Условия</h3><div>${esc(o.c)}</div>`:""}
  ${o.lat?`<h3>Где находится</h3><table>${o.mt&&o.mk<=15?`<tr><th>Метро ${esc(o.mt)}</th><td>${o.mk!=null?D1(o.mk)+" км пешком":""}</td></tr>`:""}${o.ck!=null?`<tr><th>Центр</th><td>${D1(o.ck)} км по прямой</td></tr>`:""}${near.map(([x,p])=>`<tr><th>${esc(p.n)}<br><span class="m">${esc(p.st)}</span></th><td>${D1(x)} км</td></tr>`).join("")}</table>${o.acc?"":'<p class="m">Точка примерная, расстояния неточные.</p>'}`:'<p class="m">Точного места в источнике нет, поэтому на карте дома нет.</p>'}
  <div class="links">${safe(o.news)?`<a href="${safe(o.news)}" target="_blank" rel="noopener">Источник (${esc(o.nd||"")})</a>`:""}${safe(o.flats)&&o.flats!==o.news?`<a href="${safe(o.flats)}" target="_blank" rel="noopener">Квартиры и цены</a>`:""}${o.lat?`<a href="https://yandex.uz/maps/?pt=${o.lon},${o.lat}&z=${o.acc?16:13}&l=map" target="_blank" rel="noopener">Открыть в Яндекс Картах</a>`:""}</div>`;
- $("back").onclick=()=>{sel=null;view();pins()};$("fv").onclick=()=>{star(o);$("fv").setAttribute("aria-pressed",fav.has(id(o)));$("fv").textContent=fav.has(id(o))?"★ В избранном":"☆ В избранное"};MP.then(()=>{if(sel===o)media(o)});Promise.all([EP,DP]).then(()=>{if(sel===o){maker(o);events(o)}})}
+ $("back").onclick=()=>{sel=null;view();pins()};$("fv").onclick=()=>{star(o);$("fv").setAttribute("aria-pressed",fav.has(id(o)));$("fv").textContent=fav.has(id(o))?"★ В избранном":"☆ В избранное"};MP.then(()=>{if(sel===o)media(o)});Promise.all([EP,DP,RP]).then(()=>{if(sel===o){maker(o);events(o)}})}
 let top=0;function view(){const as=document.querySelector("aside");if(sel&&!as.classList.contains("one"))top=as.scrollTop;as.classList.toggle("one",!!sel);as.scrollTop=sel?0:top;$("list").hidden=!!sel;$("card").hidden=!sel}
 function pick(o,c){sel=o;if(map)poi();card(o);view();if(c&&map&&o.lat)map.setLocation({center:[o.lon,o.lat],zoom:Math.max(map.zoom,14),duration:300});pins();if(!c&&innerWidth<821)$("card").scrollIntoView({behavior:"smooth"})}
 function star(o){const i=id(o);fav.has(i)?fav.delete(i):fav.add(i);mem.set("fav",[...fav]);go()}
