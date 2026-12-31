@@ -123,9 +123,9 @@ $("upd").textContent=`Обновлено ${DB.updated.split("-").reverse().join(
 /* карта */
 let made=[],zoomR=null;
 const MX=(lo,z)=>(lo+180)/360*256*2**z,MY=(la,z)=>{const s=Math.sin(la*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
-function add(c,el,z=1){const m=new Y.YMapMarker({coordinates:c,zIndex:z},el);map.addChild(m);made.push(m)}
-function pins(){if(!map)return;for(const m of made)map.removeChild(m);made=[];const z=map.zoom,cl=[];
- if(futOn){for(const l of DB.lines){const f=new Y.YMapFeature({geometry:{type:"LineString",coordinates:l.p},style:{stroke:[{color:"#66700a",width:4,dash:l.s?[4,8]:undefined}]}});map.addChild(f);made.push(f)}
+function add(c,el,z=1){made.push(map.marker(c,el,z))}
+function pins(){if(!map)return;for(const m of made)map.remove(m);made=[];const z=map.zoom,cl=[];
+ if(futOn){for(const l of DB.lines)made.push(map.line(l.p,l.s));
   for(const p of DB.places){const b=document.createElement("button");b.className="pin ft";b.textContent=/метро/i.test(p.n)?"М":"+";b.setAttribute("aria-label",p.n);b.title=[p.n,p.st,p.w].filter(Boolean).join(" · ");if(z>=13){const i=document.createElement("i");i.textContent=p.n;b.append(i)}b.onclick=()=>fcard(p);add([p.lon,p.lat],b,1)}}
  const L=sel&&!shown.includes(sel)?[...shown,sel]:shown;
  for(const o of L){if(!o.lat)continue;const x=MX(o.lon,z),y=MY(o.lat,z),c=z<16&&o!==sel&&cl.find(c=>c.m[0]!==sel&&Math.hypot(c.x-x,c.y-y)<30);if(c)c.m.push(o);else cl.push({x,y,m:[o]})}
@@ -134,11 +134,22 @@ function pins(){if(!map)return;for(const m of made)map.removeChild(m);made=[];co
   else{b.style.setProperty("--c",`var(--${k(o)})`);if(!o.acc)b.classList.add("apx");if(o===sel)b.classList.add("on");b.setAttribute("aria-label",o.n);b.title=o.n+" · "+price(o);if(z>=14||o===sel){const i=document.createElement("i");i.textContent=o.n;b.append(i)}b.onclick=()=>pick(o);add([o.lon,o.lat],b,o===sel?9:3)}}}
 function fcard(p){sel=p;$("card").innerHTML=`<button class="lnk" id="back">← К списку</button><h2>${esc(p.n)}</h2><div class="m">${esc(p.st)}${p.w?" · "+esc(p.w):""}</div>${p.acc?"":'<p class="m">Точка примерная.</p>'}${safe(p.src)?`<div class="links"><a href="${safe(p.src)}" target="_blank" rel="noopener">Источник</a></div>`:""}`;$("back").onclick=()=>{sel=null;view()};view()}
 const say=(h,t)=>{$("msg").hidden=false;$("msg").firstElementChild.innerHTML=`<h2>${h}</h2><p>${t}</p>`};
+/* общий вид карты для двух версий API: сайт пробует 3.0, при отказе берёт 2.1 */
+const load=u=>new Promise((r,j)=>{const s=document.createElement("script");s.src=u;s.onload=r;s.onerror=()=>j(Error("load"));document.head.append(s)});
+const zoomed=z=>{z=Math.round(z*2)/2;if(z===zoomR)return;zoomR=z;clearTimeout(zoomed.t);zoomed.t=setTimeout(pins,120)};
+const C0=[69.29,41.31],soon=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Error("timeout")),ms))]);
+async function v3(key){await soon(load(`https://api-maps.yandex.ru/v3/?apikey=${encodeURIComponent(key)}&lang=ru_RU`),8000);await ymaps3.ready;Y=ymaps3;
+ const m=new Y.YMap($("map"),{location:{center:C0,zoom:11}});m.addChild(new Y.YMapDefaultSchemeLayer());m.addChild(new Y.YMapDefaultFeaturesLayer());m.addChild(new Y.YMapListener({layer:"any",onUpdate:()=>zoomed(m.zoom)}));
+ const put=x=>(m.addChild(x),x);return{get zoom(){return m.zoom},get center(){return m.center},setLocation:l=>m.setLocation(l),remove:x=>m.removeChild(x),
+  marker:(c,el,z)=>put(new Y.YMapMarker({coordinates:c,zIndex:z},el)),line:(p,d)=>put(new Y.YMapFeature({geometry:{type:"LineString",coordinates:p},style:{stroke:[{color:"#66700a",width:4,dash:d?[4,8]:undefined}]}}))}}
+async function v2(key){await soon(load(`https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU&coordorder=longlat`),15000);await new Promise((r,j)=>ymaps.ready(r,j));
+ const m=new ymaps.Map($("map"),{center:C0,zoom:11,controls:[]},{yandexMapDisablePoiInteractivity:true});m.events.add("boundschange",e=>zoomed(e.get("newZoom")));
+ const put=x=>(m.geoObjects.add(x),x);return{get zoom(){return m.getZoom()},get center(){return m.getCenter()},setLocation:l=>m.setCenter(l.center,Math.round(l.zoom),{duration:l.duration||0}),remove:x=>m.geoObjects.remove(x),
+  marker(c,el,z){const L=ymaps.templateLayoutFactory.createClass("<div></div>",{build(){L.superclass.build.call(this);this.getParentElement().append(el)}});return put(new ymaps.Placemark(c,{},{iconLayout:L,zIndex:z*100,zIndexHover:z*100+50,hasBalloon:false,hasHint:false}))},
+  line:(p,d)=>put(new ymaps.Polyline(p,{},{strokeColor:"#66700a",strokeWidth:4,strokeStyle:d?"shortdash":"solid",interactivityModel:"default#transparent"}))}}
 async function start(){const key=window.YMAPS_KEY;if(!key)return say("Карта ещё не подключена","Владельцу сайта нужно вписать ключ Яндекса в файл config.js. Список и фильтры уже работают.");
  $("msg").firstElementChild.innerHTML="<p>Загружаю карту…</p>";
- try{await new Promise((r,j)=>{const s=document.createElement("script");s.src=`https://api-maps.yandex.ru/v3/?apikey=${encodeURIComponent(key)}&lang=ru_RU`;s.onload=r;s.onerror=()=>j(Error("load"));document.head.append(s)});await ymaps3.ready;Y=ymaps3;
-  map=new Y.YMap($("map"),{location:{center:[69.29,41.31],zoom:11}});map.addChild(new Y.YMapDefaultSchemeLayer());map.addChild(new Y.YMapDefaultFeaturesLayer());
-  map.addChild(new Y.YMapListener({layer:"any",onUpdate:()=>{const z=Math.round(map.zoom*2)/2;if(z!==zoomR){zoomR=z;clearTimeout(start.t);start.t=setTimeout(pins,120)}}}));
+ try{try{map=await v3(key)}catch(e){console.warn("Версия 3.0 недоступна, включаю 2.1");map=await v2(key)}
   $("msg").hidden=true;$("zoom").hidden=$("fut").hidden=false;pins()}
  catch(e){console.error(e);map=null;say("Карта не загрузилась","Яндекс не принял ключ или нет связи. Новый ключ начинает работать через 15 минут. Список и фильтры работают.")}}
 $("zoom").onclick=e=>{const z=e.target.dataset.z;if(z)map.setLocation({center:map.center,zoom:Math.max(8,Math.min(19,map.zoom+ +z)),duration:200})};
