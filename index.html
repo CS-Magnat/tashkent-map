@@ -58,6 +58,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
 .pck{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.pck label{display:inline-flex;align-items:center;gap:6px;padding:4px 0;cursor:pointer}.pck input{width:18px;height:18px;margin:0;accent-color:var(--act)}
 .cst{position:relative}.nw{white-space:nowrap}.tp{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:20px;height:20px;margin-left:4px;border:1px solid var(--mute);border-radius:50%;font-size:12px;font-weight:600;line-height:1;color:var(--mute);position:relative}.tp::after{content:"";position:absolute;inset:-9px}.tp:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .price .tt{display:none;position:absolute;z-index:5;left:0;top:calc(100% + 5px);width:min(100%,330px);box-sizing:border-box;padding:9px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;font-weight:400;white-space:normal}.tp:hover+.tt,.cst.on .tt{display:block}
+.ms{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 </style></head><body>
 <aside>
  <header><h1>Новостройки Ташкента и области</h1><div class="sub" id="upd"></div></header>
@@ -65,7 +66,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
   <label class="f keep">Название, застройщик или район<input id="q" type="search"></label>
   <button class="chip keep" id="ftog" aria-expanded="false">Фильтры</button>
   <div class="g2"><label class="f">Цена квартиры, до $<input id="fr" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена за м², до $<input id="m2" type="number" min="0" step="50" inputmode="numeric"></label></div>
-  <div class="pck" role="group" aria-label="Какой цене верить"><label><input type="checkbox" id="psrc" checked disabled> Цена застройщика</label><label><input type="checkbox" id="pclc" checked disabled> Расчётная цена</label></div>
+  <div class="pck" role="group" aria-label="Какой цене верить"><label><input type="checkbox" id="psrc" checked disabled> Цена застройщика</label><label><input type="checkbox" id="pclc" checked disabled> Расчётная цена</label><label><input type="checkbox" id="pnop" disabled> Показывать без цены</label></div>
   <div class="chips" id="rooms" role="group" aria-label="Комнаты"></div>
   <div class="chips" id="st" role="group" aria-label="Статус"></div>
   <details class="more" id="more"><summary id="mores">Ещё фильтры: сдача, метро, рассрочка, избранное</summary>
@@ -124,15 +125,16 @@ const minFr=o=>{const rs=[...F.rooms],a=areas(o),q=a.filter(r=>!rs.length||rs.in
  if(SRC()){const p=q.filter(r=>r[2]).map(r=>r[2]),s=Math.min(...a.map(r=>r[1]));if(!rs.length){if(o.fr)L.push(o.fr);if(lst(o))L.push(lst(o)[2])}else if(p.length)L.push(...p);else if(o.fr&&q.some(r=>r[1]===s))L.push(o.fr)}
  if(CLC()&&o.m2)L.push(...q.map(r=>o.m2*r[1]));return L.length?Math.min(...L):null};
 const pmf=o=>SRC()&&o.m2||CLC()&&PM.get(o)?.v||null;
-function ok(o){if(!F.ex.has("fav")&&!!o.old!==F.ex.has("old"))return false;const q=$("q").value.trim().toLowerCase();if(q&&![o.n,o.d,o.t,o.r,o.addr].join(" ").toLowerCase().includes(q))return false;
- const a=+$("fr").value,b=+$("m2").value;if(a&&!(minFr(o)&&usd(minFr(o))<=a))return false;if(b&&!(pmf(o)&&usd(pmf(o))<=b))return false;
+function ok(o,np=$("pnop").checked){if(!F.ex.has("fav")&&!!o.old!==F.ex.has("old"))return false;const q=$("q").value.trim().toLowerCase();if(q&&![o.n,o.d,o.t,o.r,o.addr].join(" ").toLowerCase().includes(q))return false;
+ const a=+$("fr").value,b=+$("m2").value;const pa=a?minFr(o):null,pb=b?pmf(o):null;if(!np&&(a&&!pa||b&&!pb))return false;if(pa&&usd(pa)>a||pb&&usd(pb)>b)return false;
  if($("y").value&&!(k(o)==="done"||o.y&&o.y<=+$("y").value))return false;if($("mk").value&&!(o.mk!=null&&o.mk<=+$("mk").value))return false;
  if(F.rooms.size&&!(o.rooms||[]).some(r=>F.rooms.has(r[0])))return false;if(F.st.size&&!F.st.has(k(o)))return false;
  for(const x of F.ex){if(x==="ins"&&!o.ins||x==="ipo"&&!o.ipo||x==="price"&&!o.m2&&!o.fr||x==="safe"&&risky(o)||x==="fav"&&!fav.has(id(o))||x==="old"&&!o.old||x==="new"&&!sale(o))return false}return true}
 const tag=o=>{const d=diff(o),z=sale(o);let h=z?`<span class="tag new">${esc(z.t)}</span>`:"";if(d!=null&&Math.abs(d)>=5)h+=`<span class="tag ${d<0?"lo":"hi"}">${d<0?"дешевле":"дороже"} района на ${Math.abs(d)}%</span>`;if(disc(o))h+=`<span class="tag lo">${/скидк/i.test(disc(o))?"есть скидка":"акция"}</span>`;if(k(o)==="stop")h+='<span class="tag bad">стройка стоит</span>';if(o.late)h+='<span class="tag bad">срок сдачи прошёл</span>';if(o.cr)h+='<span class="tag bad">есть статья об уголовном деле</span>';if(o.sold)h+='<span class="tag hi">помечен как проданный</span>';return h};
 const price=o=>[o.fr&&`от ${N(usd(o.fr))} $`,lst(o)&&`в списке от ${N(usd(lst(o)[2]))} $`,pm(o)&&`${pmx(o)}от ${N(usd(pm(o)))} $/м²`,calc(o)&&(!o.fr||split(o))&&`≈ ${N(usd(calc(o)))} $ за ${D1(CALC.get(o).s)} м² по расчёту`].filter(Boolean).join(" · ")||"Цена не указана";
-function go(){shown=A.filter(ok);{const n=F.ex.size+!!$("y").value+!!$("mk").value;$("mores").textContent=n?`Ещё фильтры: включено ${n}`:"Ещё фильтры: сдача, метро, рассрочка, избранное"}const s=$("sort").value;if(s){const v=o=>s==="fr"?minFr(o):s==="m2"?pmf(o):s==="y"&&k(o)==="done"?0:o[s];shown.sort((a,b)=>(v(a)??1e18)-(v(b)??1e18))}
- $("cnt").textContent=`${shown.length} из ${A.filter(o=>!!o.old===F.ex.has("old")).length}`;
+function go(){shown=A.filter(o=>ok(o));{const n=F.ex.size+!!$("y").value+!!$("mk").value;$("mores").textContent=n?`Ещё фильтры: включено ${n}`:"Ещё фильтры: сдача, метро, рассрочка, избранное"}const s=$("sort").value;if(s){const v=o=>s==="fr"?minFr(o):s==="m2"?pmf(o):s==="y"&&k(o)==="done"?0:o[s];shown.sort((a,b)=>(v(a)??1e18)-(v(b)??1e18))}
+ const np=$("pnop").checked,miss=+$("fr").value||+$("m2").value?A.filter(o=>ok(o,true)).length-A.filter(o=>ok(o,false)).length:0,wh=SRC()&&CLC()?"цены":SRC()?"цены застройщика":"расчётной цены";
+ $("cnt").innerHTML=`${shown.length} из ${A.filter(o=>!!o.old===F.ex.has("old")).length}${miss?`<span class="ms">${np?"из них":"ещё"} ${miss} без ${wh}</span>`:""}`;
  $("list").innerHTML=shown.length?shown.map((o,i)=>`<div class="row"><button data-i="${i}"><span class="dot" style="--c:var(--${k(o)})"></span><span>${[`<span class="nm">${esc(o.n)}</span>`,`<span class="pr">${price(o)}</span>`,`<span class="m">${esc([o.s,o.g&&"Срок сдачи: "+o.g,o.mk!=null&&o.mk<=5&&`метро ${D1(o.mk)} км`].filter(Boolean).join(" · "))}</span>`,`<span class="m">${esc([o.r,o.t!==o.r&&o.t!=="Ташкент"&&o.t].filter(Boolean).join(" · "))}</span>`,`<span class="m">${esc(dev(o))}</span>`].filter(x=>!/><\/span>$/.test(x)).join("<br>")}<br>${tag(o)}</span></button><button class="star" data-f="${i}" aria-pressed="${fav.has(id(o))}" aria-label="В избранное: ${esc(o.n)}">${fav.has(id(o))?"★":"☆"}</button></div>`).join(""):'<p style="padding:16px" class="m">Ничего не нашлось. Смягчите фильтры: у части домов цена и комнаты не указаны. Сданные дома, где всё продано, — по кнопке «Распроданные и старые».</p>';
  bar();pins()}
 function bar(){$("cmpb").hidden=!fav.size;$("cmpn").textContent=`В избранном: ${fav.size}`;$("cmp").disabled=fav.size<2;$("cmp").textContent=fav.size<2?"Для сравнения нужно два дома":"Сравнить"}
@@ -238,8 +240,8 @@ $("cmp").onclick=()=>{const L=A.filter(o=>fav.has(id(o))).slice(0,4);const row=(
  $("dlgb").innerHTML=`<table><tr><th></th>${L.map(o=>`<td><b>${esc(o.n)}</b></td>`).join("")}</tr>${row("Застройщик",o=>esc(o.d))}${row("Район",o=>esc(o.r))}${row("Статус",o=>esc(o.s))}${row("Срок сдачи",o=>esc(o.g))}${row("За м²",o=>pm(o)&&pmx(o)+N(usd(pm(o)))+" $")}${row("К району",o=>diff(o)!=null&&(diff(o)>0?"+":"")+diff(o)+"%")}${row("Квартира от, застройщик",o=>o.fr&&N(usd(o.fr))+" $")}${row("Квартира от, расчёт",o=>calc(o)&&"≈ "+N(usd(calc(o)))+" $")}${row("Комнаты",o=>o.rooms&&esc(o.rooms.map(r=>r[0]).sort().join(", ")))}${row("Рассрочка",o=>o.ins&&(o.ins>1?`до ${o.ins} мес.`:"есть")+(o.dn?`, взнос ${o.dn}%`:""))}${row("Метро",o=>o.mt&&(o.mk<=15?`${esc(o.mt)}, ${D1(o.mk)} км`:"дальше 15 км"))}${row("До центра",o=>o.ck!=null&&D1(o.ck)+" км")}${row("Внимание",tag)}</table>${fav.size>4?'<p class="m">Показаны первые четыре дома из избранного.</p>':""}`;$("dlg").showModal()};
 $("dlgx").onclick=()=>$("dlg").close();
 for(const i of["q","fr","m2"])$(i).oninput=go;for(const i of["y","mk","sort"])$(i).onchange=go;
-$("rst").onclick=()=>{for(const i of["q","fr","m2","y","mk","sort"])$(i).value="";$("psrc").checked=$("pclc").checked=true;for(const s in F)F[s].clear();draw();go()};
-$("psrc").disabled=$("pclc").disabled=false;for(const[a,b]of[["psrc","pclc"],["pclc","psrc"]])$(a).onchange=()=>{if(!$(a).checked&&!$(b).checked)$(b).checked=true;go()};
+$("rst").onclick=()=>{for(const i of["q","fr","m2","y","mk","sort"])$(i).value="";$("psrc").checked=$("pclc").checked=true;$("pnop").checked=false;for(const s in F)F[s].clear();draw();go()};
+$("psrc").disabled=$("pclc").disabled=$("pnop").disabled=false;$("pnop").onchange=go;for(const[a,b]of[["psrc","pclc"],["pclc","psrc"]])$(a).onchange=()=>{if(!$(a).checked&&!$(b).checked)$(b).checked=true;go()};
 $("ftog").onclick=()=>{const v=$("filters").classList.toggle("open");$("ftog").setAttribute("aria-expanded",v)};
 $("upd").textContent=`Обновлено ${DB.updated.split("-").reverse().join(".")}, курс ${N(R)} сум за 1 $`;
 /* карта */
