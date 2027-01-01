@@ -63,7 +63,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
   <label class="f keep">Название, застройщик или район<input id="q" type="search"></label>
   <button class="chip keep" id="ftog" aria-expanded="false">Фильтры</button>
   <div class="g2"><label class="f">Цена квартиры, до $<input id="fr" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена за м², до $<input id="m2" type="number" min="0" step="50" inputmode="numeric"></label></div>
-  <div class="pck" role="group" aria-label="Какой цене верить"><label><input type="checkbox" id="psrc" checked> Цена застройщика</label><label><input type="checkbox" id="pclc" checked> Расчётная цена</label></div>
+  <div class="pck" role="group" aria-label="Какой цене верить"><label><input type="checkbox" id="psrc" checked disabled> Цена застройщика</label><label><input type="checkbox" id="pclc" checked disabled> Расчётная цена</label></div>
   <div class="chips" id="rooms" role="group" aria-label="Комнаты"></div>
   <div class="chips" id="st" role="group" aria-label="Статус"></div>
   <details class="more" id="more"><summary id="mores">Ещё фильтры: сдача, метро, рассрочка, избранное</summary>
@@ -229,7 +229,7 @@ $("cmp").onclick=()=>{const L=A.filter(o=>fav.has(id(o))).slice(0,4);const row=(
 $("dlgx").onclick=()=>$("dlg").close();
 for(const i of["q","fr","m2"])$(i).oninput=go;for(const i of["y","mk","sort"])$(i).onchange=go;
 $("rst").onclick=()=>{for(const i of["q","fr","m2","y","mk","sort"])$(i).value="";$("psrc").checked=$("pclc").checked=true;for(const s in F)F[s].clear();draw();go()};
-for(const[a,b]of[["psrc","pclc"],["pclc","psrc"]])$(a).onchange=()=>{if(!$(a).checked&&!$(b).checked)$(b).checked=true;go()};
+$("psrc").disabled=$("pclc").disabled=false;for(const[a,b]of[["psrc","pclc"],["pclc","psrc"]])$(a).onchange=()=>{if(!$(a).checked&&!$(b).checked)$(b).checked=true;go()};
 $("ftog").onclick=()=>{const v=$("filters").classList.toggle("open");$("ftog").setAttribute("aria-expanded",v)};
 $("upd").textContent=`Обновлено ${DB.updated.split("-").reverse().join(".")}, курс ${N(R)} сум за 1 $`;
 /* карта */
