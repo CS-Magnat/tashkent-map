@@ -12,7 +12,7 @@ aside{overflow-y:auto;min-height:0;border-right:1px solid var(--line)}aside.one 
 header{padding:14px 16px 8px}h1{font-size:19px;line-height:1.25;margin:0}.sub{color:var(--mute);font-size:13px}
 .filters{padding:0 16px 12px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.pr{align-items:end}label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
 .f input,.f select{width:100%;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px}
 .chip[aria-pressed=true]{background:#e4f0f7;border-color:var(--act);color:#083f60}
@@ -70,7 +70,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
  <section class="filters" id="filters" aria-label="Фильтры">
   <label class="f keep">Название, застройщик или район<input id="q" type="search"></label>
   <button class="chip keep" id="ftog" aria-expanded="false">Фильтры</button>
-  <div class="g2"><label class="f">Цена квартиры, до $<input id="fr" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена за м², до $<input id="m2" type="number" min="0" step="50" inputmode="numeric"></label></div>
+  <div class="g2 pr"><label class="f">Цена квартиры, не менее $<input id="fr0" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена квартиры, до $<input id="fr" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена за м², не менее $<input id="m20" type="number" min="0" step="50" inputmode="numeric"></label><label class="f">Цена за м², до $<input id="m2" type="number" min="0" step="50" inputmode="numeric"></label></div>
   <div class="pck" role="group" aria-label="Какой цене верить"><label><input type="checkbox" id="psrc" checked disabled> Цена застройщика</label><label><input type="checkbox" id="pclc" checked disabled> Расчётная цена</label><label><input type="checkbox" id="pnop" checked disabled> Показывать без цены</label></div>
   <div class="chips" id="rooms" role="group" aria-label="Комнаты"></div>
   <div class="chips" id="st" role="group" aria-label="Статус"></div>
@@ -140,8 +140,10 @@ const minFr=o=>{const rs=[...F.rooms],a=areas(o),q=a.filter(r=>!rs.length||rs.in
  if(OLD.has(o)?CLC():SRC()){const p=q.filter(r=>r[2]).map(r=>r[2]),s=Math.min(...a.map(r=>r[1]));if(!rs.length){if(o.fr)L.push(o.fr);if(lst(o))L.push(lst(o)[2])}else if(p.length)L.push(...p);else if(o.fr&&q.some(r=>r[1]===s))L.push(o.fr)}
  const t=ALT.get(o);if(CLC()&&calc(o)){if(!rs.length)L.push(calc(o));else L.push(...q.map(r=>Math.max(calc(o),CALC.get(o).q*r[1])))}if(CLC()&&t?.fr&&(!rs.length||q.some(r=>r[1]===Math.min(...a.map(r=>r[1])))))L.push(t.fr);return L.length?Math.min(...L):null};
 const pmf=o=>{const L=[];if(SRC()&&o.m2)L.push(o.m2);if(CLC()){const v=PM.get(o)?.v||ALT.get(o)?.m2||(!SRC()?cm(o):null);if(v)L.push(v)}return L.length?Math.min(...L):null};
+/* «не менее»: подходит дом, где в пределах цены есть хотя бы одна квартира, а не только самая дешёвая */
+const frs=o=>{const rs=[...F.rooms],q=areas(o).filter(r=>!rs.length||rs.includes(r[0])),L=[minFr(o)];if(!L[0])return[];if(OLD.has(o)?CLC():SRC())L.push(...q.filter(r=>r[2]).map(r=>r[2]));if(CLC()&&calc(o))L.push(...q.map(r=>CALC.get(o).q*r[1]));return L.map(usd).filter(v=>v>=usd(L[0]))};
 function ok(o,np=$("pnop").checked){if(!F.ex.has("fav")&&!!o.old!==F.ex.has("old"))return false;const q=$("q").value.trim().toLowerCase();if(q&&![o.n,o.d,o.t,o.r,o.addr].join(" ").toLowerCase().includes(q))return false;
- const a=+$("fr").value,b=+$("m2").value;const pa=a?minFr(o):null,pb=b?pmf(o):null;if(!np&&(a&&!pa||b&&!pb))return false;if(pa&&usd(pa)>a||pb&&usd(pb)>b)return false;
+ const a=+$("fr").value,b=+$("m2").value,a0=+$("fr0").value,b0=+$("m20").value;const pa=a||a0?minFr(o):null,pb=b||b0?pmf(o):null;if(!np&&((a||a0)&&!pa||(b||b0)&&!pb))return false;if(pa&&!frs(o).some(v=>v>=a0&&(!a||v<=a))||pb&&(b&&usd(pb)>b||usd(pb)<b0))return false;
  if($("y").value&&!(k(o)==="done"||o.y&&o.y<=+$("y").value))return false;if($("mk").value&&!(o.mk!=null&&o.mk<=+$("mk").value))return false;
  if(F.rooms.size&&!(o.rooms||[]).some(r=>F.rooms.has(r[0])))return false;if(F.st.size&&!F.st.has(k(o)))return false;
  for(const x of F.ex){if(x==="ins"&&!o.ins||x==="ipo"&&!o.ipo||x==="price"&&!o.m2&&!o.fr&&!ALT.has(o)||x==="safe"&&risky(o)||x==="fav"&&!fav.has(id(o))||x==="old"&&!o.old||x==="new"&&!sale(o))return false}return true}
@@ -154,7 +156,7 @@ function ptab(o){const d=(v,p)=>v?p+N(usd(v))+" $":"",a=ALT.get(o),l=lst(o),P=PM
   return`<span class="pt"><i></i><i>Застройщик</i><i>Наш расчёт</i><i>За 1 м²</i>${c(m)}${c(q,qt)}<i>Квартира</i>${c(f,ft)}${c(r,rt)}</span>`}
 const price=o=>[pm(o)&&`${pmx(o)}от ${N(usd(pm(o)))} $/м²`,o.fr&&`${OLD.has(o)?"старая цена ":""}от ${N(usd(o.fr))} $`,lst(o)&&`в списке от ${N(usd(lst(o)[2]))} $`,ALT.get(o)?.m2&&`≈ от ${N(usd(ALT.get(o).m2))} $/м² (Yangi Uylar)`,ALT.get(o)?.fr&&`≈ от ${N(usd(ALT.get(o).fr))} $ (OLX)`,calc(o)&&(!o.fr||split(o))&&`≈ ${N(usd(calc(o)))} $ за ${D1(CALC.get(o).s)} м² по расчёту`].filter(Boolean).join(" · ")||"Цена не указана";
 function go(){shown=A.filter(o=>ok(o));{const n=F.ex.size-F.ex.has("new")+!!$("y").value+!!$("mk").value;$("mores").textContent=n?`Ещё фильтры: включено ${n}`:"Ещё фильтры: сдача, метро, рассрочка, избранное"}const s=$("sort").value;if(s){const v=o=>s==="fr"?minFr(o):s==="m2"?pmf(o):s==="y"&&k(o)==="done"?0:o[s];shown.sort((a,b)=>(v(a)??1e18)-(v(b)??1e18))}
- const np=$("pnop").checked,miss=+$("fr").value||+$("m2").value?A.filter(o=>ok(o,true)).length-A.filter(o=>ok(o,false)).length:0,wh=SRC()&&CLC()?"цены":SRC()?"цены застройщика":"расчётной цены";
+ const np=$("pnop").checked,miss=["fr","m2","fr0","m20"].some(i=>+$(i).value)?A.filter(o=>ok(o,true)).length-A.filter(o=>ok(o,false)).length:0,wh=SRC()&&CLC()?"цены":SRC()?"цены застройщика":"расчётной цены";
  $("cnt").innerHTML=`${shown.length} из ${A.filter(o=>!!o.old===F.ex.has("old")).length}${miss?`<span class="ms">${np?"из них":"ещё"} ${miss} без ${wh}</span>`:""}`;
  $("list").innerHTML=shown.length?shown.map((o,i)=>`<div class="row"><button data-i="${i}"><span class="dot" style="--c:var(--${k(o)})"></span><span><span class="nm">${esc(o.n)}</span>${ptab(o)}${[`<span class="m">${esc([o.s,o.g&&"Срок сдачи: "+o.g,o.mk!=null&&o.mk<=5&&`метро ${D1(o.mk)} км`].filter(Boolean).join(" · "))}</span>`,`<span class="m">${esc([o.r,o.t!==o.r&&o.t!=="Ташкент"&&o.t].filter(Boolean).join(" · "))}</span>`,`<span class="m">${esc(dev(o))}</span>`].filter(x=>!/><\/span>$/.test(x)).join("<br>")}<br>${tag(o)}</span></button><button class="star" data-f="${i}" aria-pressed="${fav.has(id(o))}" aria-label="В избранное: ${esc(o.n)}">${fav.has(id(o))?"★":"☆"}</button></div>`).join(""):'<p style="padding:16px" class="m">Ничего не нашлось. Смягчите фильтры: у части домов цена и комнаты не указаны. Сданные дома, где всё продано, — по кнопке «Распроданные и старые».</p>';
  bar();pins()}
@@ -261,8 +263,8 @@ $("list").onclick=e=>{const f=e.target.closest("[data-f]"),b=e.target.closest("[
 $("cmp").onclick=()=>{const L=A.filter(o=>fav.has(id(o))).slice(0,4);const row=(t,f)=>`<tr><th>${t}</th>${L.map(o=>`<td>${f(o)||"—"}</td>`).join("")}</tr>`;
  $("dlgb").innerHTML=`<table><tr><th></th>${L.map(o=>`<td><b>${esc(o.n)}</b></td>`).join("")}</tr>${row("Застройщик",o=>esc(o.d))}${row("Район",o=>esc(o.r))}${row("Статус",o=>esc(o.s))}${row("Срок сдачи",o=>esc(o.g))}${row("За м²",o=>pm(o)?pmx(o)+N(usd(pm(o)))+" $":ALT.get(o)?.m2&&"≈ "+N(usd(ALT.get(o).m2))+" $ (Yangi Uylar)")}${row("Цена «от» — за",o=>fa(o)&&"≈ "+fa(o)+" м²")}${row("К району",o=>diff(o)!=null&&(diff(o)>0?"+":"")+diff(o)+"%")}${row("Квартира от, застройщик",o=>o.fr&&N(usd(o.fr))+" $"+(OLD.has(o)?` (старая, ${OLD.get(o)})`:""))}${row("Квартира от, расчёт",o=>(calc(o)||ALT.get(o)?.fr)&&"≈ "+N(usd(calc(o)||ALT.get(o).fr))+" $"+(calc(o)?"":" (OLX)"))}${row("Комнаты",o=>o.rooms&&esc(o.rooms.map(r=>r[0]).sort().join(", ")))}${row("Рассрочка",o=>o.ins&&(o.ins>1?`до ${o.ins} мес.`:"есть")+(o.dn?`, взнос ${o.dn}%`:""))}${row("Метро",o=>o.mt&&(o.mk<=15?`${esc(o.mt)}, ${D1(o.mk)} км`:"дальше 15 км"))}${row("До центра",o=>o.ck!=null&&D1(o.ck)+" км")}${row("Внимание",tag)}</table>${fav.size>4?'<p class="m">Показаны первые четыре дома из избранного.</p>':""}`;$("dlg").showModal()};
 $("dlgx").onclick=()=>$("dlg").close();
-for(const i of["q","fr","m2"])$(i).oninput=go;for(const i of["y","mk","sort"])$(i).onchange=go;
-$("rst").onclick=()=>{for(const i of["q","fr","m2","y","mk","sort"])$(i).value="";$("psrc").checked=$("pclc").checked=true;$("pnop").checked=true;for(const s in F)F[s].clear();draw();go()};
+for(const i of["q","fr","m2","fr0","m20"])$(i).oninput=go;for(const i of["y","mk","sort"])$(i).onchange=go;
+$("rst").onclick=()=>{for(const i of["q","fr","m2","fr0","m20","y","mk","sort"])$(i).value="";$("psrc").checked=$("pclc").checked=true;$("pnop").checked=true;for(const s in F)F[s].clear();draw();go()};
 $("psrc").disabled=$("pclc").disabled=$("pnop").disabled=false;$("pnop").onchange=go;for(const[a,b]of[["psrc","pclc"],["pclc","psrc"]])$(a).onchange=()=>{if(!$(a).checked&&!$(b).checked)$(b).checked=true;go()};
 $("ftog").onclick=()=>{const v=$("filters").classList.toggle("open");$("ftog").setAttribute("aria-expanded",v)};
 $("upd").textContent=`Обновлено ${DB.updated.split("-").reverse().join(".")}, курс ${N(R)} сум за 1 $`;
