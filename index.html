@@ -140,10 +140,12 @@ const minFr=o=>{const rs=[...F.rooms],a=areas(o),q=a.filter(r=>!rs.length||rs.in
  if(OLD.has(o)?CLC():SRC()){const p=q.filter(r=>r[2]).map(r=>r[2]),s=Math.min(...a.map(r=>r[1]));if(!rs.length){if(o.fr)L.push(o.fr);if(lst(o))L.push(lst(o)[2])}else if(p.length)L.push(...p);else if(o.fr&&q.some(r=>r[1]===s))L.push(o.fr)}
  const t=ALT.get(o);if(CLC()&&calc(o)){if(!rs.length)L.push(calc(o));else L.push(...q.map(r=>Math.max(calc(o),CALC.get(o).q*r[1])))}if(CLC()&&t?.fr&&(!rs.length||q.some(r=>r[1]===Math.min(...a.map(r=>r[1])))))L.push(t.fr);return L.length?Math.min(...L):null};
 const pmf=o=>{const L=[];if(SRC()&&o.m2)L.push(o.m2);if(CLC()){const v=PM.get(o)?.v||ALT.get(o)?.m2||(!SRC()?cm(o):null);if(v)L.push(v)}return L.length?Math.min(...L):null};
+/* сравниваем целые доллары, как на странице: 1 086,9 показано как 1 087 и должно находиться по 1 087 */
+const rusd=v=>Math.round(usd(v));
 /* «не менее»: подходит дом, где в пределах цены есть хотя бы одна квартира, а не только самая дешёвая */
-const frs=o=>{const rs=[...F.rooms],q=areas(o).filter(r=>!rs.length||rs.includes(r[0])),L=[minFr(o)];if(!L[0])return[];if(OLD.has(o)?CLC():SRC())L.push(...q.filter(r=>r[2]).map(r=>r[2]));if(CLC()&&calc(o))L.push(...q.map(r=>CALC.get(o).q*r[1]));return L.map(usd).filter(v=>v>=usd(L[0]))};
+const frs=o=>{const rs=[...F.rooms],q=areas(o).filter(r=>!rs.length||rs.includes(r[0])),L=[minFr(o)];if(!L[0])return[];if(OLD.has(o)?CLC():SRC())L.push(...q.filter(r=>r[2]).map(r=>r[2]));if(CLC()&&calc(o))L.push(...q.map(r=>CALC.get(o).q*r[1]));return L.map(rusd).filter(v=>v>=rusd(L[0]))};
 function ok(o,np=$("pnop").checked){if(!F.ex.has("fav")&&!!o.old!==F.ex.has("old"))return false;const q=$("q").value.trim().toLowerCase();if(q&&![o.n,o.d,o.t,o.r,o.addr].join(" ").toLowerCase().includes(q))return false;
- const a=+$("fr").value,b=+$("m2").value,a0=+$("fr0").value,b0=+$("m20").value;const pa=a||a0?minFr(o):null,pb=b||b0?pmf(o):null;if(!np&&((a||a0)&&!pa||(b||b0)&&!pb))return false;if(pa&&!frs(o).some(v=>v>=a0&&(!a||v<=a))||pb&&(b&&usd(pb)>b||usd(pb)<b0))return false;
+ const a=+$("fr").value,b=+$("m2").value,a0=+$("fr0").value,b0=+$("m20").value;const pa=a||a0?minFr(o):null,pb=b||b0?pmf(o):null;if(!np&&((a||a0)&&!pa||(b||b0)&&!pb))return false;if(pa&&!frs(o).some(v=>v>=a0&&(!a||v<=a))||pb&&(b&&rusd(pb)>b||rusd(pb)<b0))return false;
  if($("y").value&&!(k(o)==="done"||o.y&&o.y<=+$("y").value))return false;if($("mk").value&&!(o.mk!=null&&o.mk<=+$("mk").value))return false;
  if(F.rooms.size&&!(o.rooms||[]).some(r=>F.rooms.has(r[0])))return false;if(F.st.size&&!F.st.has(k(o)))return false;
  for(const x of F.ex){if(x==="ins"&&!o.ins||x==="ipo"&&!o.ipo||x==="price"&&!o.m2&&!o.fr&&!ALT.has(o)||x==="safe"&&risky(o)||x==="fav"&&!fav.has(id(o))||x==="old"&&!o.old||x==="new"&&!sale(o))return false}return true}
