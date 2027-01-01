@@ -4,7 +4,7 @@
 (() => {
 const DICT = String.raw`
 Новостройки Ташкента и области|Toshkent va viloyat yangi uylari|New homes in Tashkent and region
-Новостройки Ташкента|Toshkent yangi uylari|New homes in Tashkent
+Карта новостроек Ташкента|Toshkent yangi uylari xaritasi|Map of new homes in Tashkent
 Сбросить|Tozalash|Reset
 Сбросить фильтры|Filtrlarni tozalash|Reset filters
 Сбросить фильтры, включено: {n}|Filtrlarni tozalash, yoqilgan: {n}|Reset filters, active: {n}
