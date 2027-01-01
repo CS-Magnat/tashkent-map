@@ -9,7 +9,7 @@ body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--act)}
 :focus-visible{outline:2px solid var(--act);outline-offset:2px}
 aside{overflow-y:auto;min-height:0;border-right:1px solid var(--line)}aside.one .filters,aside.one .bar,aside.one header{display:none}
-header{padding:14px 16px 8px}h1{font-size:19px;line-height:1.25;margin:0}.sub{color:var(--mute);font-size:13px}
+header{padding:14px 16px 8px;display:flex;align-items:flex-start;gap:10px;background:var(--bg)}header>div{flex:1;min-width:0}#rst{flex:none}#rst:disabled{color:var(--mute);opacity:.6;cursor:default}.bdg{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--act);color:var(--bg);font-size:12px;font-weight:600;line-height:20px;text-align:center}.bdg[hidden]{display:none}@media(min-width:821px){#hd{position:sticky;top:0;z-index:3}#b1{top:var(--hh,0)!important}}h1{font-size:19px;line-height:1.25;margin:0}.sub{color:var(--mute);font-size:13px}
 .filters{padding:0 16px 12px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pr{align-items:end}label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
@@ -66,7 +66,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
 .pb{margin:0 0 8px;padding:8px 11px;border:1px solid var(--line);border-radius:9px}.pb h3{margin:0 0 3px!important;font-size:13px;font-weight:600;color:var(--mute)}
 </style></head><body>
 <aside>
- <header><h1>Новостройки Ташкента и области</h1><div class="sub" id="upd"></div></header>
+ <header id="hd"><div><h1>Новостройки Ташкента и области</h1><div class="sub" id="upd"></div></div><button class="chip" id="rst" disabled>Сбросить<span class="bdg" id="rstn" hidden></span></button></header>
  <section class="filters" id="filters" aria-label="Фильтры">
   <label class="f keep">Название, застройщик или район<input id="q" type="search"></label>
   <button class="chip keep" id="ftog" aria-expanded="false">Фильтры</button>
@@ -79,7 +79,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
   <div class="g2"><label class="f">Сдача не позже<select id="y"><option value="">любая</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option></select></label><label class="f">Пешком до метро<select id="mk"><option value="">не важно</option><option value="1">до 1 км</option><option value="2">до 2 км</option><option value="3">до 3 км</option><option value="5">до 5 км</option></select></label></div>
   <div class="chips" id="ex" role="group" aria-label="Условия"></div></details>
  </section>
- <div class="bar" id="b1"><b id="cnt" aria-live="polite"></b><label><select id="sort" aria-label="Порядок"><option value="">Сначала свежие</option><option value="m2">Дешевле за м²</option><option value="fr">Дешевле квартира</option><option value="y">Скорее сдача</option><option value="mk">Ближе к метро</option></select></label><button class="lnk" id="rst">Сбросить</button></div>
+ <div class="bar" id="b1"><b id="cnt" aria-live="polite"></b><label><select id="sort" aria-label="Порядок"><option value="">Сначала свежие</option><option value="m2">Дешевле за м²</option><option value="fr">Дешевле квартира</option><option value="y">Скорее сдача</option><option value="mk">Ближе к метро</option></select></label></div>
  <div class="bar" id="cmpb" hidden><b id="cmpn"></b><button class="lnk" id="cmp">Сравнить</button></div>
  <div id="list"></div><div id="card" hidden></div>
  <footer>Цены из открытых источников, ссылка есть в карточке. Проверяйте условия у застройщика.</footer>
@@ -157,7 +157,11 @@ function ptab(o){const d=(v,p)=>v?p+N(usd(v))+" $":"",a=ALT.get(o),l=lst(o),P=PM
   const c=(v,t)=>v?`<span><b>${v}</b>${t?` <i>${t}</i>`:""}</span>`:"<i>—</i>";
   return`<span class="pt"><i></i><i>Застройщик</i><i>Наш расчёт</i><i>За 1 м²</i>${c(m)}${c(q,qt)}<i>Квартира</i>${c(f,ft)}${c(r,rt)}</span>`}
 const price=o=>[pm(o)&&`${pmx(o)}от ${N(usd(pm(o)))} $/м²`,o.fr&&`${OLD.has(o)?"старая цена ":""}от ${N(usd(o.fr))} $`,lst(o)&&`в списке от ${N(usd(lst(o)[2]))} $`,ALT.get(o)?.m2&&`≈ от ${N(usd(ALT.get(o).m2))} $/м² (Yangi Uylar)`,ALT.get(o)?.fr&&`≈ от ${N(usd(ALT.get(o).fr))} $ (OLX)`,calc(o)&&(!o.fr||split(o))&&`≈ ${N(usd(calc(o)))} $ за ${D1(CALC.get(o).s)} м² по расчёту`].filter(Boolean).join(" · ")||"Цена не указана";
-function go(){shown=A.filter(o=>ok(o));{const n=F.ex.size-F.ex.has("new")+!!$("y").value+!!$("mk").value;$("mores").textContent=n?`Ещё фильтры: включено ${n}`:"Ещё фильтры: сдача, метро, рассрочка, избранное"}const s=$("sort").value;if(s){const v=o=>s==="fr"?minFr(o):s==="m2"?pmf(o):s==="y"&&k(o)==="done"?0:o[s];shown.sort((a,b)=>(v(a)??1e18)-(v(b)??1e18))}
+/* сколько фильтров включено: заполненные поля, нажатые кнопки и галочки не как в начале. Порядок списка фильтром не считаем, но «Сбросить» его тоже сбрасывает */
+const used=()=>["q","fr0","fr","m20","m2","y","mk"].filter(i=>$(i).value.trim()).length+["psrc","pclc","pnop"].filter(i=>!$(i).checked).length+F.rooms.size+F.st.size+F.ex.size;
+function rstn(){const n=used(),b=$("rst");b.disabled=!n&&!$("sort").value;$("rstn").hidden=!n;$("rstn").textContent=n||"";b.setAttribute("aria-label",n?`Сбросить фильтры, включено: ${n}`:"Сбросить фильтры")}
+new ResizeObserver(()=>document.documentElement.style.setProperty("--hh",$("hd").offsetHeight+"px")).observe($("hd"));
+function go(){rstn();shown=A.filter(o=>ok(o));{const n=F.ex.size-F.ex.has("new")+!!$("y").value+!!$("mk").value;$("mores").textContent=n?`Ещё фильтры: включено ${n}`:"Ещё фильтры: сдача, метро, рассрочка, избранное"}const s=$("sort").value;if(s){const v=o=>s==="fr"?minFr(o):s==="m2"?pmf(o):s==="y"&&k(o)==="done"?0:o[s];shown.sort((a,b)=>(v(a)??1e18)-(v(b)??1e18))}
  const np=$("pnop").checked,miss=["fr","m2","fr0","m20"].some(i=>+$(i).value)?A.filter(o=>ok(o,true)).length-A.filter(o=>ok(o,false)).length:0,wh=SRC()&&CLC()?"цены":SRC()?"цены застройщика":"расчётной цены";
  $("cnt").innerHTML=`${shown.length} из ${A.filter(o=>!!o.old===F.ex.has("old")).length}${miss?`<span class="ms">${np?"из них":"ещё"} ${miss} без ${wh}</span>`:""}`;
  $("list").innerHTML=shown.length?shown.map((o,i)=>`<div class="row"><button data-i="${i}"><span class="dot" style="--c:var(--${k(o)})"></span><span><span class="nm">${esc(o.n)}</span>${ptab(o)}${[`<span class="m">${esc([o.s,o.g&&"Срок сдачи: "+o.g,o.mk!=null&&o.mk<=5&&`метро ${D1(o.mk)} км`].filter(Boolean).join(" · "))}</span>`,`<span class="m">${esc([o.r,o.t!==o.r&&o.t!=="Ташкент"&&o.t].filter(Boolean).join(" · "))}</span>`,`<span class="m">${esc(dev(o))}</span>`].filter(x=>!/><\/span>$/.test(x)).join("<br>")}<br>${tag(o)}</span></button><button class="star" data-f="${i}" aria-pressed="${fav.has(id(o))}" aria-label="В избранное: ${esc(o.n)}">${fav.has(id(o))?"★":"☆"}</button></div>`).join(""):'<p style="padding:16px" class="m">Ничего не нашлось. Смягчите фильтры: у части домов цена и комнаты не указаны. Сданные дома, где всё продано, — по кнопке «Распроданные и старые».</p>';
