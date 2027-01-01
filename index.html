@@ -9,7 +9,7 @@ body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--act)}
 :focus-visible{outline:2px solid var(--act);outline-offset:2px}
 aside{overflow-y:auto;min-height:0;border-right:1px solid var(--line)}aside.one .filters,aside.one .bar,aside.one header{display:none}
-header{padding:14px 16px 8px;display:flex;align-items:flex-start;gap:10px;background:var(--bg)}header>div{flex:1;min-width:0}#rst{flex:none;position:relative}#rst:disabled{color:var(--mute);opacity:.6;cursor:default}.bdg{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--act);color:var(--bg);font-size:12px;font-weight:600;line-height:20px;text-align:center}.bdg[hidden]{display:none}@media(min-width:821px){#hd{position:sticky;top:0;z-index:3}#b1{top:var(--hh,0)!important}}h1{font-size:19px;line-height:1.25;margin:0}.sub{color:var(--mute);font-size:13px}
+header{padding:14px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;background:var(--bg)}header .sub{grid-column:1/-1}#rst{flex:none;position:relative}#rst:disabled{color:var(--mute);opacity:.6;cursor:default}.bdg{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--act);color:var(--bg);font-size:12px;font-weight:600;line-height:20px;text-align:center}.bdg[hidden]{display:none}@media(min-width:821px){#hd{position:sticky;top:0;z-index:3}#b1{top:var(--hh,0)!important}}h1{font-size:19px;line-height:1.25;margin:0}.sub{color:var(--mute);font-size:13px}
 .filters{padding:0 16px 12px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pr{align-items:end}label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
@@ -66,11 +66,11 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
 .pb{margin:0 0 8px;padding:8px 11px;border:1px solid var(--line);border-radius:9px}.pb h3{margin:0 0 3px!important;font-size:13px;font-weight:600;color:var(--mute)}
 </style></head><body>
 <aside>
- <header id="hd"><div><h1>Новостройки Ташкента и области</h1><div class="sub" id="upd"></div></div><button class="chip" id="rst" disabled>Сбросить<span class="bdg" id="rstn" hidden></span></button></header>
+ <header id="hd"><h1>Новостройки Ташкента и области</h1><button class="chip" id="rst" disabled>Сбросить<span class="bdg" id="rstn" hidden></span></button><div class="sub" id="upd"></div></header>
  <section class="filters" id="filters" aria-label="Фильтры">
   <label class="f keep">Название, застройщик или район<input id="q" type="search"></label>
   <button class="chip keep" id="ftog" aria-expanded="false">Фильтры</button>
-  <div class="g2 pr"><label class="f">Цена квартиры, не менее $<input id="fr0" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена квартиры, до $<input id="fr" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена за м², не менее $<input id="m20" type="number" min="0" step="50" inputmode="numeric"></label><label class="f">Цена за м², до $<input id="m2" type="number" min="0" step="50" inputmode="numeric"></label></div>
+  <div class="g2 pr"><label class="f">Цена квартиры, не менее $<input id="fr0" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена квартиры, до $<input id="fr" type="number" min="0" step="5000" inputmode="numeric"></label><label class="f">Цена за м², не менее $<input id="m20" type="number" min="0" step="50" inputmode="numeric"></label><label class="f">Цена за м², до $<input id="m2" type="number" min="0" step="50" inputmode="numeric"></label></div>
   <div class="pck" role="group" aria-label="Какой цене верить"><label><input type="checkbox" id="psrc" checked disabled> Цена застройщика</label><label><input type="checkbox" id="pclc" checked disabled> Расчётная цена</label><label><input type="checkbox" id="pnop" checked disabled> Показывать без цены</label></div>
   <div class="chips" id="rooms" role="group" aria-label="Комнаты"></div>
   <div class="chips" id="st" role="group" aria-label="Статус"></div>
@@ -273,7 +273,7 @@ for(const i of["q","fr","m2","fr0","m20"])$(i).oninput=go;for(const i of["y","mk
 $("rst").onclick=()=>{for(const i of["q","fr","m2","fr0","m20","y","mk","sort"])$(i).value="";$("psrc").checked=$("pclc").checked=true;$("pnop").checked=true;for(const s in F)F[s].clear();draw();go()};
 $("psrc").disabled=$("pclc").disabled=$("pnop").disabled=false;$("pnop").onchange=go;for(const[a,b]of[["psrc","pclc"],["pclc","psrc"]])$(a).onchange=()=>{if(!$(a).checked&&!$(b).checked)$(b).checked=true;go()};
 $("ftog").onclick=()=>{const v=$("filters").classList.toggle("open");$("ftog").setAttribute("aria-expanded",v)};
-$("upd").textContent=`Обновлено ${DB.updated.split("-").reverse().join(".")}, курс ${N(R)} сум за 1 $`;
+$("upd").textContent=`Обновлено ${DB.updated.split("-").reverse().join(".")}, курс ${N(R)} сум за 1 $`;
 /* карта */
 let made=[],zoomR=null;
 /* дом застройщика не из нашей таблицы: временная точка, карточка слева остаётся */
